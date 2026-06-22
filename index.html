@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartTrip AI - Perencana Liburan Pintar</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #070a12;
+            --panel-dark: #0f1524;
+            --sidebar-bg: #0b0f19;
+            --primary-blue: #007aff;
+            --neon-purple: #bf5af2;
+            --neon-cyan: #0df2fe;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border-glow: rgba(13, 242, 254, 0.12);
+            --border-light: rgba(255, 255, 255, 0.06);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(191, 90, 242, 0.06), transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(13, 242, 254, 0.06), transparent 40%),
+                linear-gradient(rgba(255, 255, 255, 0.002) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.002) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .app-layout {
+            width: 96%;
+            max-width: 1200px;
+            height: 90vh;
+            background: rgba(15, 21, 36, 0.7);
+            border: 1px solid var(--border-light);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 24px;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8), 0 0 50px rgba(13, 242, 254, 0.02);
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR RIWAYAT CHAT */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .new-chat-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+            margin-bottom: 24px;
+        }
+
+        .new-chat-btn:hover {
+            background: rgba(0, 122, 255, 0.1);
+            border-color: var(--primary-blue);
+            color: var(--neon-cyan);
+        }
+
+        .history-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            font-weight: 700;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 4px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .history-item-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            padding-right: 6px;
+        }
+
+        .history-item-container:hover, .history-item-container.active {
+            background: rgba(15, 21, 36, 0.8);
+            border-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .history-item {
+            padding: 12px;
+            font-size: 13.5px;
+            color: #cbd5e1;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-item-container.active .history-item {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        /* TOMBOL DELETE BARU - MENARIK & INTERAKTIF */
+        .delete-btn {
+            background: rgba(255, 74, 74, 0.05);
+            border: 1px solid rgba(255, 74, 74, 0.1);
+            color: #ff4a4a;
+            cursor: pointer;
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .history-item-container:hover .delete-btn {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .delete-btn:hover {
+            background: #ff4a4a;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(255, 74, 74, 0.45);
+            animation: wobble 0.3s ease-in-out;
+        }
+
+        .delete-btn:active {
+            transform: scale(0.92);
+        }
+
+        @keyframes wobble {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-8deg); }
+            75% { transform: rotate(8deg); }
+        }
+
+        /* CONTAINER CHAT UTAMA */
+        .main-chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .app-header {
+            padding: 22px 32px;
+            background: linear-gradient(to right, rgba(21, 28, 48, 0.4) 0%, rgba(15, 21, 36, 0.6) 100%);
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-title h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff 40%, var(--neon-cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge-group {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 30px;
+            background: rgba(191, 90, 242, 0.08);
+            color: #d18aff;
+            border: 1px solid rgba(191, 90, 242, 0.15);
+        }
+
+        .settings-btn {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 30px;
+            background: rgba(13, 242, 254, 0.05);
+            color: var(--neon-cyan);
+            border: 1px solid rgba(13, 242, 254, 0.2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .settings-btn:hover {
+            background: rgba(13, 242, 254, 0.15);
+            box-shadow: 0 0 12px rgba(13, 242, 254, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .chat-area {
+            flex: 1;
+            padding: 32px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            scroll-behavior: smooth;
+        }
+
+        .chat-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        .chat-area::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+        }
+
+        .message-wrapper {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            max-width: 85%;
+        }
+
+        .message-wrapper.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .message-wrapper.bot {
+            align-self: flex-start;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 16px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .user .avatar {
+            background: linear-gradient(135deg, #005ecb, var(--primary-blue));
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .bot .avatar {
+            background: linear-gradient(135deg, rgba(15, 21, 36, 0.8), rgba(30, 41, 69, 0.9));
+            border: 1px solid var(--border-glow);
+        }
+
+        .message {
+            padding: 16px 20px;
+            border-radius: 18px;
+            font-size: 14.5px;
+            line-height: 1.65;
+            box-sizing: border-box;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            position: relative;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .system-welcome {
+            background: rgba(13, 242, 254, 0.01);
+            border: 1px dashed var(--border-glow);
+            color: #cbd5e1;
+            max-width: 100%;
+        }
+
+        .user-message {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #0052b3 100%);
+            color: #ffffff;
+            border-top-right-radius: 4px;
+            box-shadow: 0 8px 24px rgba(0, 122, 255, 0.2);
+        }
+
+        .bot-message {
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            color: #e2e8f0;
+            border-top-left-radius: 4px;
+        }
+
+        .bot-message h1, .bot-message h2, .bot-message h3 {
+            margin-top: 14px;
+            margin-bottom: 8px;
+            color: #ffffff;
+        }
+        .bot-message ul, .bot-message ol {
+            padding-left: 20px;
+            margin: 8px 0;
+        }
+        .bot-message li {
+            margin-bottom: 4px;
+        }
+
+        .pdf-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: all 0.2s ease;
+        }
+        .pdf-action-btn:hover {
+            background: rgba(13, 242, 254, 0.1);
+            border-color: var(--neon-cyan);
+            color: #ffffff;
+        }
+
+        .input-area {
+            padding: 24px 32px;
+            background: rgba(7, 10, 18, 0.6);
+            border-top: 1px solid var(--border-light);
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .input-wrapper {
+            flex: 1;
+        }
+
+        .input-area textarea {
+            width: 100%;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 16px 20px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14.5px;
+            resize: none;
+            outline: none;
+            transition: all 0.3s;
+            box-sizing: border-box;
+        }
+
+        .input-area textarea:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 0 3px rgba(13, 242, 254, 0.15);
+        }
+
+        .input-area button {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #005ecb 100%);
+            color: #ffffff;
+            border: none;
+            padding: 0 28px;
+            height: 52px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 14.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .input-area button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 122, 255, 0.3);
+        }
+
+        .pulse-loader {
+            display: inline-block;
+            animation: pulse 1.6s infinite ease-in-out;
+            color: var(--text-muted);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; color: var(--neon-cyan); }
+            100% { opacity: 0.4; }
+        }
+
+        /* MODAL POP-UP PENGATURAN */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 6, 10, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-box {
+            background: var(--panel-dark);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            width: 400px;
+            padding: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.open .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .close-modal-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .setting-info span {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #cbd5e1;
+        }
+
+        .setting-info small {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .clear-btn {
+            background: rgba(255, 74, 74, 0.1);
+            border: 1px solid rgba(255, 74, 74, 0.2);
+            color: #ff4a4a;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2;
+        }
+
+        .clear-btn:hover {
+            background: rgba(255, 74, 74, 0.2);
+        }
+
+        .status-pill {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: rgba(46, 204, 113, 0.1);
+            color: #2ecc71;
+            border: 1px solid rgba(46, 204, 113, 0.2);
+            font-weight: 600;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-container, .print-container * {
+                visibility: visible;
+            }
+            .print-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                color: #000000 !important;
+                background: #ffffff !important;
+                padding: 30px;
+                font-family: sans-serif;
+            }
+            .print-container h1, .print-container h2, .print-container h3, .print-container b, .print-container strong {
+                color: #000000 !important;
+            }
+            .pdf-action-btn, .avatar {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-layout">
+        <div class="sidebar">
+            <button class="new-chat-btn" id="newChatBtn">
+                <span>➕</span> Chat Baru
+            </button>
+            <div class="history-title">Riwayat Perencanaan</div>
+            <div class="history-list" id="historyList"></div>
+        </div>
+
+        <div class="main-chat-container">
+            <div class="app-header">
+                <div class="header-title">
+                    <span style="font-size: 26px;">🚀</span>
+                    <h2>SmartTrip AI Core</h2>
+                </div>
+                <div class="badge-group">
+                    <span class="badge">⛓️ LangGraph Engine</span>
+                    <button class="settings-btn" id="openSettingsBtn">⚙️ Pengaturan</button>
+                </div>
+            </div>
+
+            <div class="chat-area" id="chatArea"></div>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea id="userInput" placeholder="Ketik kota tujuan, durasi hari, dan budget kelompokmu di sini..."></textarea>
+                </div>
+                <button id="sendBtn">Rencanakan</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>⚙️ Pengaturan Engine</h3>
+                <button class="close-modal-btn" id="closeSettingsBtn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span>Status Arsitektur</span>
+                        <small>Koneksi LangGraph multi-agent</small>
+                    </div>
+                    <span class="status-pill">Aktif & Sinkron</span>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span>Penyimpanan Lokal</span>
+                        <small>Simpan riwayat di browser</small>
+                    </div>
+                    <span class="status-pill" style="background:rgba(0,122,255,0.1); color:var(--primary-blue); border-color:rgba(0,122,255,0.2);">Terhubung</span>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-info">
+                        <span>Hapus Semua Sesi</span>
+                        <small>Bersihkan cache riwayat chat</small>
+                    </div>
+                    <button class="clear-btn" id="clearAllHistoryBtn">Kosongkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const sendBtn = document.getElementById("sendBtn");
+            const userInput = document.getElementById("userInput");
+            const chatArea = document.getElementById("chatArea");
+            const historyList = document.getElementById("historyList");
+            const newChatBtn = document.getElementById("newChatBtn");
+            
+            const settingsModal = document.getElementById("settingsModal");
+            const openSettingsBtn = document.getElementById("openSettingsBtn");
+            const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+            const clearAllHistoryBtn = document.getElementById("clearAllHistoryBtn");
+
+            let chatHistory = JSON.parse(localStorage.getItem("smarttrip_history")) || [];
+            let currentSessionId = null;
+
+            marked.setOptions({
+                breaks: true,
+                gfm: true
+            });
+
+            const welcomeHTML = `
+                <div class="message-wrapper bot" style="max-width: 100%;">
+                    <div class="avatar">⚙️</div>
+                    <div class="message system-welcome">
+                        <b style="color: #ffffff; font-size: 15px;">🌐 Arsitektur Agen Aktif & Sinkron</b><br>
+                        Selamat Datang di SmartTrip AI. Arsitektur multi-agen siap menyusun rancangan perjalanan serta evaluasi anggaran finansial secara otomatis.<br><br>
+                        💡 <span style="color: var(--neon-cyan);"><b>Contoh Masukan:</b></span> <i>"Buatkan rencana ke Bandung selama 3 hari dengan budget maksimal 1500000"</i>
+                    </div>
+                </div>
+            `;
+
+            function initApp() {
+                renderHistoryList();
+                if (chatHistory.length > 0) {
+                    loadSession(chatHistory[0].id);
+                } else {
+                    startNewSession();
+                }
+            }
+
+            function startNewSession() {
+                currentSessionId = Date.now().toString();
+                chatArea.innerHTML = welcomeHTML;
+                const activeItems = historyList.querySelectorAll('.history-item-container');
+                activeItems.forEach(item => item.classList.remove('active'));
+            }
+
+            function saveHistory() {
+                localStorage.setItem("smarttrip_history", JSON.stringify(chatHistory));
+            }
+
+            function renderHistoryList() {
+                historyList.innerHTML = "";
+                chatHistory.forEach(session => {
+                    const container = document.createElement("div");
+                    container.className = `history-item-container ${session.id === currentSessionId ? 'active' : ''}`;
+                    container.dataset.id = session.id;
+
+                    const itemBtn = document.createElement("div");
+                    itemBtn.className = "history-item";
+                    itemBtn.innerHTML = `📍 ${session.title}`;
+                    itemBtn.addEventListener("click", () => loadSession(session.id));
+
+                    const deleteBtn = document.createElement("button");
+                    deleteBtn.className = "delete-btn";
+                    deleteBtn.innerHTML = "<span>🗑️</span> Hapus";
+                    deleteBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        deleteSession(session.id);
+                    });
+
+                    container.appendChild(itemBtn);
+                    container.appendChild(deleteBtn);
+                    historyList.appendChild(container);
+                });
+            }
+
+            function loadSession(id) {
+                currentSessionId = id;
+                const session = chatHistory.find(s => s.id === id);
+                if (session) {
+                    chatArea.innerHTML = "";
+                    session.messages.forEach(msg => {
+                        appendMessageUI(msg.text, msg.className, msg.avatar, msg.type, true);
+                    });
+                    renderHistoryList();
+                }
+            }
+
+            function deleteSession(id) {
+                chatHistory = chatHistory.filter(s => s.id !== id);
+                saveHistory();
+                if (currentSessionId === id) {
+                    if (chatHistory.length > 0) {
+                        loadSession(chatHistory[0].id);
+                    } else {
+                        startNewSession();
+                        renderHistoryList();
+                    }
+                } else {
+                    renderHistoryList();
+                }
+            }
+
+            async function handleSendMessage() {
+                const messageText = userInput.value.trim();
+                if (!messageText) return;
+
+                let session = chatHistory.find(s => s.id === currentSessionId);
+                if (!session) {
+                    session = { id: currentSessionId, title: messageText, messages: [] };
+                    chatHistory.unshift(session);
+                }
+
+                session.messages.push({ text: messageText, className: "user-message", avatar: "👤", type: "user" });
+                appendMessageUI(messageText, "user-message", "👤", "user", false);
+                userInput.value = "";
+                saveHistory();
+                renderHistoryList();
+
+                const loadingDiv = appendMessageUI("<span class='pulse-loader'>⚡ Mengeksekusi Multi-Agent Graph & sinkronisasi database wisata...</span>", "bot-message", "✈️", "bot", false);
+
+                try {
+                    const response = await fetch("http://127.0.0.1:8080/api/chat", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            message: messageText,
+                            session_id: "trip_" + currentSessionId
+                        })
+                    });
+
+                    if (!response.ok) throw new Error("Gagal menerima data balik dari server backend Python.");
+
+                    const data = await response.json();
+                    
+                    // PERBAIKAN 1: Menampilkan balasan utama Markdown yang bersih dari teks HTML report
+                    loadingDiv.innerHTML = marked.parse(data.reply);
+                    
+                    // PERBAIKAN 2: Jika backend mengirimkan report_card tersendiri, tempelkan di bawah itinerary utama
+                    if (data.report_card) {
+                        const reportWrapper = document.createElement("div");
+                        reportWrapper.innerHTML = data.report_card;
+                        loadingDiv.appendChild(reportWrapper);
+                    }
+                    
+                    addPdfExportButton(loadingDiv);
+                    
+                    // PERBAIKAN 3: Gabungkan komponen data terpisah saat disimpan ke dalam LocalStorage
+                    const savedText = data.reply + (data.report_card ? "\n\n" + data.report_card : "");
+                    session.messages.push({ text: savedText, className: "bot-message", avatar: "✈️", type: "bot" });
+                    saveHistory();
+
+                } catch (error) {
+                    const errorText = `<span style="color: #ff5252;">❌ <b>Arsitektur Putus:</b> ${error.message}. Pastikan terminal main.py di Git Bash menyala aktif.</span>`;
+                    loadingDiv.innerHTML = errorText;
+                }
+            }
+
+            function appendMessageUI(text, className, avatarEmoji, typeClass, isLoadSession = false) {
+                const wrapper = document.createElement("div");
+                wrapper.className = `message-wrapper ${typeClass}`;
+
+                const avatarDiv = document.createElement("div");
+                avatarDiv.className = "avatar";
+                avatarDiv.innerText = avatarEmoji;
+
+                const msgDiv = document.createElement("div");
+                msgDiv.className = `message ${className}`;
+                
+                // PERBAIKAN 4: Logika render khusus saat memuat history dari LocalStorage
+                if (typeClass === 'bot' && className === 'bot-message') {
+                    if (text.includes("SMARTTRIP MULTI-AGENT ARCHITECTURE REPORT")) {
+                        // Pisahkan string sebelum token elemen div style agar marked.js tidak mengacaukan tag pembungkus HTML
+                        const parts = text.split('<div style="background: linear-gradient');
+                        if (parts.length > 1) {
+                            msgDiv.innerHTML = marked.parse(parts[0]) + '<div style="background: linear-gradient' + parts[1];
+                        } else {
+                            msgDiv.innerHTML = marked.parse(text);
+                        }
+                    } else {
+                        msgDiv.innerHTML = marked.parse(text);
+                    }
+                    addPdfExportButton(msgDiv);
+                } else {
+                    msgDiv.innerHTML = text;
+                }
+
+                wrapper.appendChild(avatarDiv);
+                wrapper.appendChild(msgDiv);
+                
+                chatArea.appendChild(wrapper);
+                chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: 'smooth' });
+                return msgDiv;
+            }
+
+            function addPdfExportButton(targetElement) {
+                const pdfBtn = document.createElement("button");
+                pdfBtn.className = "pdf-action-btn";
+                pdfBtn.innerHTML = "📥 Simpan / Cetak PDF";
+                pdfBtn.style.zIndex = "10";
+                pdfBtn.addEventListener("click", () => {
+                    targetElement.classList.add("print-container");
+                    window.print();
+                    targetElement.classList.remove("print-container");
+                });
+                targetElement.appendChild(pdfBtn);
+            }
+
+            openSettingsBtn.addEventListener("click", () => {
+                settingsModal.classList.add("open");
+            });
+
+            closeSettingsBtn.addEventListener("click", () => {
+                settingsModal.classList.remove("open");
+            });
+
+            settingsModal.addEventListener("click", (e) => {
+                if (e.target === settingsModal) {
+                    settingsModal.classList.remove("open");
+                }
+            });
+
+            clearAllHistoryBtn.addEventListener("click", () => {
+                if (confirm("Apakah kamu yakin ingin menghapus seluruh riwayat perencanaan?")) {
+                    chatHistory = [];
+                    saveHistory();
+                    settingsModal.classList.remove("open");
+                    startNewSession();
+                    renderHistoryList();
+                }
+            });
+
+            newChatBtn.addEventListener("click", startNewSession);
+            sendBtn.addEventListener("click", handleSendMessage);
+            userInput.addEventListener("keypress", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                }
+            });
+
+            initApp();
+        });
+    </script>
+</body>
+</html>
